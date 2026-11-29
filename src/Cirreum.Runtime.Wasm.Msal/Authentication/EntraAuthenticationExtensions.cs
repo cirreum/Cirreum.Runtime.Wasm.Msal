@@ -7,7 +7,10 @@ using Cirreum.Runtime;
 using Cirreum.Runtime.Authentication.Builders;
 using Cirreum.Runtime.Authentication.Providers;
 using Cirreum.Security;
+using Microsoft.AspNetCore.Components.WebAssembly.Authentication;
+using Microsoft.Authentication.WebAssembly.Msal.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 /// <summary>
 /// Extension methods for configuring additional authentication related services in a Blazor WebAssembly application.
@@ -117,13 +120,21 @@ public static class EntraAuthenticationExtensions {
 	/// This method registers the necessary services for monitoring session activity, including HTTP
 	/// monitoring and session-specific configuration. By default, session monitoring is enabled, but the
 	/// behavior can be customized using the <paramref name="configure"/> delegate. HTTP monitoring is only
-	/// registered when <see cref="SessionOptions.TrackApiCalls"/> is enabled to avoid unnecessary overhead.
+	/// registered when <see cref="IdleLimitOptions.TrackApiCalls"/> is enabled to avoid unnecessary overhead.
+	/// </para>
+	/// <para>
+	/// When the sign-in scope is <see cref="SessionScope.Browser"/>,
+	/// <see cref="SessionOptions.Scope"/> defaults to <see cref="SessionScope.Browser"/>.
 	/// </para>
 	/// </remarks>
+	/// <exception cref="ArgumentException">
+	/// The sign-in scope is <see cref="SessionScope.Browser"/> and <paramref name="configure"/>
+	/// sets <see cref="SessionOptions.Scope"/> to <see cref="SessionScope.Tab"/>.
+	/// </exception>
 	public static IEntraAuthenticationBuilder AddSessionMonitoring(
 		this IEntraAuthenticationBuilder builder,
 		Action<SessionOptions>? configure = null) {
-		builder.Services.AddSessionMonitoring(configure);
+		RegisterSessionMonitoring(builder.Services, configure);
 		return builder;
 	}
 
@@ -138,15 +149,123 @@ public static class EntraAuthenticationExtensions {
 	/// This method registers the necessary services for monitoring session activity, including HTTP
 	/// monitoring and session-specific configuration. By default, session monitoring is enabled, but the
 	/// behavior can be customized using the <paramref name="configure"/> delegate. HTTP monitoring is only
-	/// registered when <see cref="SessionOptions.TrackApiCalls"/> is enabled to avoid unnecessary overhead.
+	/// registered when <see cref="IdleLimitOptions.TrackApiCalls"/> is enabled to avoid unnecessary overhead.
+	/// </para>
+	/// <para>
+	/// When the sign-in scope is <see cref="SessionScope.Browser"/>,
+	/// <see cref="SessionOptions.Scope"/> defaults to <see cref="SessionScope.Browser"/>.
 	/// </para>
 	/// </remarks>
+	/// <exception cref="ArgumentException">
+	/// The sign-in scope is <see cref="SessionScope.Browser"/> and <paramref name="configure"/>
+	/// sets <see cref="SessionOptions.Scope"/> to <see cref="SessionScope.Tab"/>.
+	/// </exception>
 	public static IEntraExternalBuilder AddSessionMonitoring(
 		this IEntraExternalBuilder builder,
 		Action<SessionOptions>? configure = null) {
-		builder.Services.AddSessionMonitoring(configure);
+		RegisterSessionMonitoring(builder.Services, configure);
 		return builder;
 	}
+
+	private static void RegisterSessionMonitoring(IServiceCollection services, Action<SessionOptions>? configure) {
+
+		if (FindInstance<EntraSignInScope>(services) is not { Scope: SessionScope.Browser }) {
+			services.AddSessionMonitoring(configure);
+			return;
+		}
+
+		// A sign-in shared by every tab is ended for every tab when one signs out, so the
+		// session that leads to that sign-out is shared too.
+		services.AddSessionMonitoring(options => {
+			options.Scope = SessionScope.Browser;
+			configure?.Invoke(options);
+			if (options.Scope != SessionScope.Browser) {
+				throw new ArgumentException(
+					"The sign-in scope is Browser, so SessionOptions.Scope must be Browser",
+					nameof(configure));
+			}
+		});
+
+	}
+
+
+	//
+	// Sign-in Scope
+	//
+
+	/// <summary>
+	/// Sets how far a sign-in reaches within the browser.
+	/// </summary>
+	/// <param name="builder">The <see cref="IEntraAuthenticationBuilder"/>.</param>
+	/// <param name="scope">
+	/// <see cref="SessionScope.Tab"/> to hold the sign-in in the tab's session storage;
+	/// <see cref="SessionScope.Browser"/> to hold it in local storage, shared by every tab and
+	/// window of the application. The default, when this method is not called, is
+	/// <see cref="SessionScope.Tab"/>.
+	/// </param>
+	/// <returns>The same <see cref="IEntraAuthenticationBuilder"/> instance for method chaining.</returns>
+	/// <remarks>
+	/// Call before <c>AddSessionMonitoring</c>.
+	/// </remarks>
+	/// <exception cref="InvalidOperationException">
+	/// <paramref name="scope"/> is <see cref="SessionScope.Browser"/> and session monitoring is
+	/// already registered with a <see cref="SessionOptions.Scope"/> of <see cref="SessionScope.Tab"/>.
+	/// </exception>
+	public static IEntraAuthenticationBuilder WithSignInScope(
+		this IEntraAuthenticationBuilder builder,
+		SessionScope scope) {
+		RegisterSignInScope(builder.Services, scope);
+		return builder;
+	}
+
+	/// <summary>
+	/// Sets how far a sign-in reaches within the browser.
+	/// </summary>
+	/// <param name="builder">The <see cref="IEntraExternalBuilder"/>.</param>
+	/// <param name="scope">
+	/// <see cref="SessionScope.Tab"/> to hold the sign-in in the tab's session storage;
+	/// <see cref="SessionScope.Browser"/> to hold it in local storage, shared by every tab and
+	/// window of the application. The default, when this method is not called, is
+	/// <see cref="SessionScope.Tab"/>.
+	/// </param>
+	/// <returns>The same <see cref="IEntraExternalBuilder"/> instance for method chaining.</returns>
+	/// <remarks>
+	/// Call before <c>AddSessionMonitoring</c>.
+	/// </remarks>
+	/// <exception cref="InvalidOperationException">
+	/// <paramref name="scope"/> is <see cref="SessionScope.Browser"/> and session monitoring is
+	/// already registered with a <see cref="SessionOptions.Scope"/> of <see cref="SessionScope.Tab"/>.
+	/// </exception>
+	public static IEntraExternalBuilder WithSignInScope(
+		this IEntraExternalBuilder builder,
+		SessionScope scope) {
+		RegisterSignInScope(builder.Services, scope);
+		return builder;
+	}
+
+	private static void RegisterSignInScope(IServiceCollection services, SessionScope scope) {
+
+		if (!Enum.IsDefined(scope)) {
+			throw new ArgumentOutOfRangeException(nameof(scope));
+		}
+
+		if (scope == SessionScope.Browser
+			&& FindInstance<SessionOptions>(services) is { Scope: SessionScope.Tab }) {
+			throw new InvalidOperationException(
+				"Session monitoring is already registered with a Scope of Tab. Call WithSignInScope before AddSessionMonitoring.");
+		}
+
+		services.Replace(ServiceDescriptor.Singleton(new EntraSignInScope(scope)));
+
+		var cacheLocation = scope == SessionScope.Browser ? "localStorage" : "sessionStorage";
+		services.Configure<RemoteAuthenticationOptions<MsalProviderOptions>>(options => {
+			options.ProviderOptions.Cache.CacheLocation = cacheLocation;
+		});
+
+	}
+
+	private static T? FindInstance<T>(IServiceCollection services) where T : class
+		=> services.LastOrDefault(d => d.ServiceType == typeof(T))?.ImplementationInstance as T;
 
 
 	//

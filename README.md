@@ -118,10 +118,40 @@ builder.AddEntraAuth("tenant-id", "client-id", authorization: options =>
 builder.AddEntraAuth("tenant-id", "client-id")
     .AddSessionMonitoring(options =>
     {
-        options.TrackApiCalls = true;
-        options.IdleTimeout = TimeSpan.FromMinutes(30);
+        options.Idle = new() { Timeout = TimeSpan.FromMinutes(30), Warning = TimeSpan.FromMinutes(3) };
+        options.Absolute = new() { Timeout = TimeSpan.FromHours(8) };
     });
 ```
+
+Place `<SessionExpirationDialog />` in the app's root component to show the warning and expiry
+prompts.
+
+### Sign-in Scope
+
+By default a sign-in belongs to the tab it happened in: a second tab signs in again. To share
+one sign-in across every tab and window of the application:
+
+```csharp
+builder.AddEntraAuth("tenant-id", "client-id")
+    .WithSignInScope(SessionScope.Browser)
+    .AddSessionMonitoring();
+```
+
+| Scope | Where the sign-in is held | Reach |
+|-------|---------------------------|-------|
+| `SessionScope.Tab` (default) | The tab's session storage | One tab; gone when the tab closes |
+| `SessionScope.Browser` | Local storage | Every tab and window of the application |
+
+- **Call it before `AddSessionMonitoring`.** With a shared sign-in, session monitoring added
+  through the same builder shares its session too: `SessionOptions.Scope` defaults to
+  `SessionScope.Browser`, and setting it to `SessionScope.Tab` is rejected at registration.
+  Signing out ends the sign-in for every tab, so one tab's idle timeout must not be able to
+  sign out a tab that is in use.
+- **Tokens in local storage are encrypted.** MSAL encrypts what it stores there with a key held
+  in a session cookie, so the stored tokens cannot be read once the browser's session cookies
+  are gone. A browser set to restore its previous session can keep that cookie across a restart.
+- Available on both `AddEntraAuth` and `AddEntraExternalAuth`, and inside the
+  `configureWorkforce` / `configureExternal` callbacks of `AddDynamicAuth`.
 
 ### Provisioned `custom*` Claims (Built-in)
 

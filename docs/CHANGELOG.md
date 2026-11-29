@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-11-29
+
+### Added
+
+- **`WithSignInScope(SessionScope)`** on `IEntraAuthenticationBuilder` and
+  `IEntraExternalBuilder`. `SessionScope.Browser` holds the sign-in in local storage, shared by
+  every tab and window of the application; `SessionScope.Tab`, the default, holds it in the
+  tab's session storage. It replaces setting MSAL's cache location through
+  `RemoteAuthenticationOptions<MsalProviderOptions>` by hand.
+- With a `Browser` sign-in scope, `AddSessionMonitoring` on the same builder defaults
+  `SessionOptions.Scope` to `SessionScope.Browser` and rejects `SessionScope.Tab`: signing out
+  ends a shared sign-in for every tab, so a per-tab idle timeout could sign out a tab in use.
+  `WithSignInScope` goes before `AddSessionMonitoring`; the reverse order throws when the
+  session is already registered per tab.
+
+### Fixed
+
+- The `AddSessionMonitoring` documentation and the README sample referred to session settings
+  that no longer exist.
+
+### Updated
+
+- Updated NuGet packages (.NET 10.0.15 servicing wave). **`Cirreum.Runtime.Wasm` 5.0.0** arrives
+  with this release and is a breaking change for apps that use session monitoring: the
+  `SessionOptions` passed to `AddSessionMonitoring` has a new shape, and
+  `SessionActivityMonitor` is removed. See the `Cirreum.Runtime.Wasm` `MIGRATION-v5.md`.
+
 ## [2.0.9] - 2026-10-27
 
 ### Updated
