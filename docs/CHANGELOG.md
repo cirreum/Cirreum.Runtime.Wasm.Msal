@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.3] - 2026-11-30
+
+### Updated
+
+- **`Cirreum.Runtime.Wasm`** — `5.0.2` → `5.0.3`, which brings `Cirreum.Components.WebAssembly` 2.5.0.
+  `ThemeModeSelector` and `ThemeNameSelector` follow a theme change made elsewhere, and
+  `AppRouteView` recognises an authentication route that carries a query string or a fragment,
+  as the callback routes do when the identity provider returns to them. The components release
+  changes how `DataGrid` treats a click on a control inside a row: see its 2.4.0 release notes.
+
 ## [2.1.2] - 2026-11-30
 
 ### Updated
