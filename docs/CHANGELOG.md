@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-11-30
+
+### Updated
+
+- **`Cirreum.Runtime.Wasm`** — `5.0.0` → `5.0.1`, which brings `Cirreum.Services.Wasm` 2.0.1. Take this
+  if you took the previous release: an application that does not call `AddSessionMonitoring`
+  failed to start.
+
 ## [2.1.0] - 2026-11-29
 
 ### Added
