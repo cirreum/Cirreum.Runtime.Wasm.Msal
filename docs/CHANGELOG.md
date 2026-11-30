@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-11-30
+
+### Updated
+
+- **`Cirreum.Runtime.Wasm`** — `5.0.1` → `5.0.2`. The runtime now registers client state itself, so an
+  application that never calls `AddClientState` starts. An application that calls it is unaffected.
+
 ## [2.1.1] - 2026-11-30
 
 ### Updated
