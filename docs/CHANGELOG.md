@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.5] - 2026-12-02
+
 ### Updated
 
 - **`Cirreum.Runtime.Wasm`** — `5.0.4` → `5.0.5`. The application-user call registered by
