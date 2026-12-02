@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Updated
+
+- **`Cirreum.Runtime.Wasm`** — `5.0.4` → `5.0.5`. The application-user call registered by
+  `AddApplicationUser` requests its access token for the `ServiceScopes` of the app's
+  authenticated remote clients for the same `ServiceUri`, instead of the identity provider's
+  default scopes. Those clients must state the same scopes, or building the application throws.
+
 ## [2.1.4] - 2026-11-30
 
 ### Updated
